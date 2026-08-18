@@ -29,5 +29,5 @@ The contract address is hardcoded near the top of the `<script>` tag - swap it o
 - No error handling beyond a plain `alert()` if a transaction fails. Works fine for testing, not great UX.
 - Started this to get more comfortable with web3.js and calling contract methods from a UI instead of just Remix/Hardhat scripts.
 
-Was fun to put together, might come back and actually finish the contract and add real art for the Zeronoms at some point.
+Was fun to put together, might come back and actually finish the contract and add real art for the Zeronoms at some point!
 
