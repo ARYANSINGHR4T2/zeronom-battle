@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Zeronom Battle DApp</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3@1.8.2/dist/web3.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0a0a0a;
+      color: #fff;
+      padding: 20px;
+    }
+    .card {
+      background: #1a1a1a;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 5px;
+    }
+    .zeronom {
+      background: #222;
+      border: 1px solid #444;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 5px;
+    }
+    img.icon {
+      width: 80px;
+      height: 80px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Zeronom Battle</h1>
+
+  <div class="card">
+    <h3>Create Starter Zeronom</h3>
+    <input type="text" id="starterName" placeholder="Enter name">
+    <button onclick="createStarter()">Create</button>
+  </div>
+
+  <div class="card">
+    <h3>Catch Wild Zeronom</h3>
+    <input type="text" id="wildName" placeholder="Enter name">
+    <button onclick="catchWild()">Catch</button>
+  </div>
+
+  <div class="card">
+    <h3>Battle</h3>
+    <input type="number" id="myId" placeholder="Your Zeronom ID">
+    <input type="number" id="enemyId" placeholder="Enemy Zeronom ID">
+    <button onclick="battle()">Battle</button>
+  </div>
+
+  <div class="card">
+    <h3>Evolve Zeronom</h3>
+    <input type="number" id="evolveId" placeholder="Zeronom ID">
+    <button onclick="evolve()">Evolve</button>
+  </div>
+
+  <div class="card">
+    <h3>Your Zeronoms</h3>
+    <button onclick="loadMyZeronoms()">Load My Zeronoms</button>
+    <div id="myZeronoms"></div>
+  </div>
+
+  <script>
+    const contractAddress = '0xf8e81D47203A594245E36C48e151709F0C19fBe8';
+    const abi = [
+      {"inputs":[{"internalType":"uint256","name":"_myId","type":"uint256"},{"internalType":"uint256","name":"_enemyId","type":"uint256"}],"name":"battleZeronom","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"string","name":"_name","type":"string"}],"name":"catchWildZeronom","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"string","name":"_name","type":"string"}],"name":"createStarterZeronom","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"_id","type":"uint256"}],"name":"evolveZeronom","outputs":[],"stateMutability":"nonpayable","type":"function"},
+      {"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"canCatch","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"getMyZeronomIds","outputs":[{"internalType":"uint256[]","name":"","type":"uint256[]"}],"stateMutability":"view","type":"function"},
+      {"inputs":[],"name":"getZeronomCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"address","name":"","type":"address"},{"internalType":"uint256","name":"","type":"uint256"}],"name":"ownerToZeronomIds","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"zeronoms","outputs":[{"internalType":"string","name":"name","type":"string"},{"internalType":"string","name":"element","type":"string"},{"internalType":"uint256","name":"level","type":"uint256"},{"internalType":"address","name":"owner","type":"address"},{"internalType":"uint256","name":"losses","type":"uint256"},{"internalType":"uint256","name":"wins","type":"uint256"},{"internalType":"uint256","name":"cooldownUntil","type":"uint256"}],"stateMutability":"view","type":"function"},
+      {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"zeronomToOwner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"}
+    ];
+
+    let contract;
+    let accounts;
+    let web3;
+
+    async function init() {
+      if (window.ethereum) {
+        try {
+          await window.ethereum.request({ method: 'eth_requestAccounts' });
+          web3 = new Web3(window.ethereum);
+          accounts = await web3.eth.getAccounts();
+          contract = new web3.eth.Contract(abi, contractAddress, { from: accounts[0] });
+        } catch (err) {
+          alert("Error connecting to wallet: " + err.message);
+        }
+      } else {
+        alert("Please install MetaMask");
+      }
+    }
+
+    function ensureContractInitialized() {
+      if (!contract || !accounts || accounts.length === 0) {
+        throw new Error("Contract not initialized. Please connect your wallet.");
+      }
+    }
+
+    async function createStarter() {
+      try {
+        ensureContractInitialized();
+        const name = document.getElementById("starterName").value;
+        if (!name) return alert("Please enter a name");
+        await contract.methods.createStarterZeronom(name).send({ from: accounts[0] });
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function catchWild() {
+      try {
+        ensureContractInitialized();
+        const name = document.getElementById("wildName").value;
+        if (!name) return alert("Please enter a name");
+        await contract.methods.catchWildZeronom(name).send({ from: accounts[0] });
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function battle() {
+      try {
+        ensureContractInitialized();
+        const myId = document.getElementById("myId").value;
+        const enemyId = document.getElementById("enemyId").value;
+        await contract.methods.battleZeronom(myId, enemyId).send({ from: accounts[0] });
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function evolve() {
+      try {
+        ensureContractInitialized();
+        const evolveId = document.getElementById("evolveId").value;
+        await contract.methods.evolveZeronom(evolveId).send({ from: accounts[0] });
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function loadMyZeronoms() {
+      const container = document.getElementById("myZeronoms");
+      container.innerHTML = "Loading...";
+      try {
+        ensureContractInitialized();
+        const ids = await contract.methods.getMyZeronomIds().call({ from: accounts[0] });
+        container.innerHTML = "";
+        for (let id of ids) {
+          const data = await contract.methods.zeronoms(id).call();
+          const html = `
+            <div class="zeronom">
+              <img class="icon" src="https://api.dicebear.com/7.x/thumbs/svg?seed=${data.name}" alt="img">
+              <p><strong>Name:</strong> ${data.name}</p>
+              <p><strong>Element:</strong> ${data.element}</p>
+              <p><strong>Level:</strong> ${data.level}</p>
+              <p><strong>Wins:</strong> ${data.wins}</p>
+              <p><strong>Losses:</strong> ${data.losses}</p>
+              <p><strong>Cooldown:</strong> ${new Date(data.cooldownUntil * 1000).toLocaleString()}</p>
+            </div>`;
+          container.innerHTML += html;
+        }
+      } catch (e) {
+        container.innerHTML = "Failed to load zeronoms.";
+        alert(e.message);
+      }
+    }
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
