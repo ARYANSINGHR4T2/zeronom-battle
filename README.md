@@ -8,9 +8,11 @@
 
 Choose a companion, collect six species and earn the three guardian seals in **Moonfall Arena**. Each turn, you can see the rival’s next attack. Do you guard a heavy hit, spend focus to finish the fight, or risk a capture?
 
+[Download the game](https://github.com/ARYANSINGHR4T2/zeronom-battle/archive/refs/heads/main.zip) · [Combat engine](engine.js) · [Test suite](tests) · [Gold ledger](#gold-and-the-economy-monitor)
+
 ## Play locally
 
-[Download the project](https://github.com/ARYANSINGHR4T2/zeronom-battle/archive/refs/heads/main.zip), extract the folder and open `index.html` in a modern browser. Keep the artwork, scripts and CSS together. Everything runs locally without a wallet, account or build step.
+Extract the downloaded folder and open `index.html` in a modern browser. Keep the artwork, scripts and CSS together. Everything runs locally without a wallet, account or build step.
 
 For consistent browser saves, serve the folder at the same address each time. From the project root, run
 
@@ -25,8 +27,6 @@ Open [localhost on port 8080](http://127.0.0.1:8080/). The team, battle log and 
 Select the gold balance beside the battle log. A victory earns 45 gold, a capture earns 30 and a guardian victory earns 120. Between fights, spend 30 on a focus tonic to start the next encounter with one focus. Losses and retreats have no payout. Older saves keep their team and begin recording new rewards from zero.
 
 **Export CSV** downloads the ledger with UTC timestamps and the anonymous ID `Arena-01`. Open the [Game Economy Monitor](https://github.com/ARYANSINGHR4T2/ai-driven-game-economy-optimizer-bot) and import it. In the portfolio edition, **Analyze gold** reads the save directly in the same browser. The ledger has rewards and purchases only. This single-player mode has no player market or bot labels. Starting a new game clears the ledger together with progress.
-
-Run `node --test tests/*.cjs` to check combat and accounting.
 
 ## Your first fight
 
@@ -67,10 +67,10 @@ Use the buttons on mobile or desktop. Select a portrait to inspect a teammate or
 
 `engine.js` contains the combat rules, encounter generation, progression and save validation. `game.js` renders the interface and handles input, sound effects and local saves. `game.css` includes the responsive layouts and reduced-motion support. The artwork lives in `art/`.
 
-Run the rules suite with Node.js 20 or later. It includes 30 simulated campaigns across the three starters.
+Run the rules suite with Node.js 20 or later. It includes 30 simulated campaigns across the three starters, wallet accounting and CSV export.
 
 ```sh
-node --test tests/zeronom.cjs
+node --test tests/*.cjs
 ```
 
 ## Original Web3 prototype
