@@ -246,3 +246,10 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(max-width:380px){nav button{min-width:31px}.move svg{display:none}.starter{min-height:118px}.quest{font-size:.75rem}.stats span{padding:0 5px}.roster .plain svg{display:none}.meta .element{font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+.roster .purse{color:var(--gold);background:#d6ae7310;border-color:#d6ae7340;font-variant-numeric:tabular-nums}
+.wallet h3,.wallet .record b{color:var(--gold)}
+.wallet h4{margin:20px 0 4px}
+.wallet .record li{display:flex;justify-content:space-between;padding:7px 0}
+.wallet .plain{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.wallet .next{flex-wrap:wrap}

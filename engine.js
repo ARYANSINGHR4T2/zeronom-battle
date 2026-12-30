@@ -61,6 +61,41 @@ const ZB = (() => {
     const heal=effect==='heal'?Math.min(maxHP(a)-a.hp,Math.round(.22*maxHP(a))):0
     return {damage,incoming,heal,effect}
   }
+  // Version-one saves from before the wallet update start at zero. Never
+  // manufacture historical timestamps or rewards for earlier victories.
+  const prices={Victory:45,Guardian:120,Capture:30,'Focus tonic':-30}
+  function wallet(s){
+    return s.economy??={balance:0,tonic:false,rows:[]}
+  }
+  function post(s,reason){
+    const w=wallet(s),gold=prices[reason]
+    w.rows.push({at:Date.now(),reason,gold})
+    w.balance+=gold
+  }
+  function buyTonic(s){
+    const w=wallet(s)
+    if(s.phase!=='result'||w.tonic||w.balance<30)return false
+    post(s,'Focus tonic')
+    w.tonic=true
+    return true
+  }
+  function walletValid(w){
+    if(w===undefined)return true
+    if(!w||!Array.isArray(w.rows)||typeof w.tonic!=='boolean')return false
+    let balance=0
+    for(const r of w.rows){
+      if(!r||!Number.isSafeInteger(r.at)||r.at<0||r.at>253402300799999||
+        !Object.hasOwn(prices,r.reason)||prices[r.reason]!==r.gold)return false
+      balance+=r.gold
+      if(balance<0)return false
+    }
+    return balance===w.balance&&(!w.tonic||w.rows.at(-1)?.reason==='Focus tonic')
+  }
+  function exportCSV(s){
+    return ['timestamp,player,type,amount,counterparty,item,quantity,label',
+      ...wallet(s).rows.map(r=>[new Date(r.at).toISOString(),'Arena-01',r.gold>0?'earn':'spend',Math.abs(r.gold),'',r.reason,'',''].join(','))
+    ].join('\r\n')
+  }
   function create(id,alias='',rng=Math.random){
     if(![0,1,2].includes(id))throw Error('Choose a starter')
     const s={version:1,team:[creature(id,1,clean(alias))],active:0,wins:0,losses:0,badges:0,number:0,phase:'result',enemy:null}
@@ -71,6 +106,8 @@ const ZB = (() => {
     if(s.phase!=='result'||(boss&&(s.wins<3||s.badges>=3)))return false
     const a=player(s),old=s.enemy?.id
     s.team.forEach(restore)
+    const tonic=wallet(s).tonic
+    if(tonic){a.focus=1;s.economy.tonic=false}
     let id
     if(boss)id=guardians[s.badges]
     else if(!s.number)id=(a.id+1)%3
@@ -85,6 +122,7 @@ const ZB = (() => {
     if(!boss&&level>=5){e.evolved=true;restore(e)}
     Object.assign(s,{enemy:e,phase:'fight',number:s.number+1,turn:1,result:null,missed:false,
       log:[boss?title(e)+' guards the '+elements[element(e)]+' seal.':'A wild '+name(e)+' steps into the ring.']})
+    if(tonic)s.log[0]+=' Focus tonic added one focus.'
     return true
   }
   function earn(p,amount){
@@ -114,6 +152,11 @@ const ZB = (() => {
       s.losses++
       s.log.unshift('Your team fell. Everyone will recover before the next fight.')
     }else s.log.unshift('You left the arena. No XP gained.')
+    if(result==='win'||result==='capture'){
+      const reason=result==='capture'?'Capture':e.boss?'Guardian':'Victory'
+      post(s,reason)
+      s.log[0]+=' +'+prices[reason]+' gold.'
+    }
     s.log=s.log.slice(0,12)
   }
   function evolve(s,index){
@@ -189,13 +232,13 @@ const ZB = (() => {
     const unit=p=>p&&int(p.id,0,5)&&int(p.level,1,maxLevel)&&typeof p.evolved==='boolean'&&typeof p.boss==='boolean'&&
       typeof p.alias==='string'&&clean(p.alias)===p.alias&&int(p.wins,0)&&int(p.losses,0)&&int(p.hp,0,maxHP(p))&&
       int(p.xp,0,99)&&int(p.focus,0,maxFocus)&&[0,4].includes(p.fracture)&&typeof p.guarded==='boolean'
-    return !!(s&&s.version===1&&Array.isArray(s.team)&&int(s.team.length,1,6)&&s.team.every(p=>unit(p)&&!p.boss)
+    return !!(s&&s.version===1&&walletValid(s.economy)&&Array.isArray(s.team)&&int(s.team.length,1,6)&&s.team.every(p=>unit(p)&&!p.boss)
       &&new Set(s.team.map(p=>p.id)).size===s.team.length&&int(s.active,0,s.team.length-1)&&unit(s.enemy)
       &&int(s.turn,1)&&int(s.number,1)&&int(s.wins,0)&&int(s.losses,0)&&int(s.badges,0,3)
       &&Array.isArray(s.log)&&s.log.every(t=>typeof t==='string')&&typeof s.missed==='boolean'
       &&(s.phase==='fight'&&player(s).hp>0&&s.enemy.hp>0&&s.result===null||s.phase==='result'&&['win','loss','capture','flee'].includes(s.result)))
   }
-  return {elements,species,spec,title,name,player,maxHP,attack,defense,edge,creature,eligible,capture,
+  return {wallet,buyTonic,exportCSV,elements,species,spec,title,name,player,maxHP,attack,defense,edge,creature,eligible,capture,
     enemyIntent,moveStats,create,encounter,evolve,act,valid,guardians,maxLevel,maxFocus,element,clean}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=ZB

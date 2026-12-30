@@ -36,7 +36,7 @@ const stats=p=>`<div class="stats">${[['hp','Health',maxHP(p)],['strike','Attack
 const saveWarning=()=>{$('saveAlert').hidden=false;$('saveAlert').textContent='Storage unavailable. Progress lasts until you close this page.'}
 try{
   const data=JSON.parse(localStorage.getItem(key))
-  if(ZB.valid(data))s=data
+  if(ZB.valid(data)){s=data;ZB.wallet(s)}
   muted=localStorage.getItem(key+'-audio')!=='yes'
 }catch{saveWarning()}
 function save(){
@@ -152,7 +152,7 @@ function results(){
 function roster(){
   return `<div class="roster"><div class="party">${s.team.map((p,i)=>`<button class="unit e${element(p)}" data-action="unit-${i}" title="${esc(name(p))} · Lv. ${p.level}" aria-label="Manage ${esc(name(p))}" aria-pressed="${s.active===i}">${img(p)}${s.phase==='fight'?bar(p.hp,maxHP(p),'Health'):eligible(p)?'<b>✦</b>':''}</button>`).join('')}
     ${button('team',icon('team')+'Team '+s.team.length+'/6','plain')}</div>
-    <div class="tools">${button('log',icon('log')+'Log','plain')}${s.phase==='fight'?button('flee',icon('flee')+'Retreat','plain'):''}</div></div>`
+    <div class="tools">${button('wallet',ZB.wallet(s).balance+' gold','plain purse')}${button('log',icon('log')+'Log','plain')}${s.phase==='fight'?button('flee',icon('flee')+'Retreat','plain'):''}</div></div>`
 }
 function render(){
   if(!s){choose();return}
@@ -208,6 +208,20 @@ function unit(i){
     <div class="next">${s.active!==i?button('switch-'+i,s.phase==='result'?'Make lead':p.hp?'Switch in':'Knocked out','gold',s.phase==='fight'&&!p.hp):''}
     ${s.phase==='result'&&eligible(p)?button('evolve-'+i,'Evolve','gold'):''}
     ${button('team','Team','plain')}</div></div>`)
+}
+function walletPanel(){
+  const w=ZB.wallet(s),available=s.phase==='result'&&!w.tonic&&w.balance>=30
+  const notice=w.tonic?'Tonic ready for your next battle.':s.phase==='fight'?'Visit after this battle to buy a tonic.':w.balance<30?'Earn '+(30-w.balance)+' more gold to buy a tonic.':'One tonic per battle.'
+  modal('Arena wallet',`<div class="wallet">
+    <h3>${w.balance} gold</h3>
+    <p>Earn 45 gold for a win, 30 for a capture or 120 for a guardian victory. Retreats and defeats give no gold.</p>
+    <h4>Focus tonic</h4><p>Your lead companion starts the next fight with one focus. ${notice}</p>
+    ${button('tonic',w.tonic?'Tonic ready':'Buy for 30 gold','gold',!available)}
+    <h4>Latest activity</h4>
+    ${w.rows.length?'<ul class="record">'+w.rows.slice(-6).reverse().map(r=>'<li>'+esc(r.reason)+'<b>'+(r.gold>0?'+':'')+r.gold+'</b></li>').join('')+'</ul>':'<p>Win or capture to record your first reward.</p>'}
+    <p>Only this browser holds your ledger. CSV exports use a generic player ID and exclude your team and nickname.</p>
+    <div class="next">${button('download','Export CSV','plain',!w.rows.length)}
+    ${portfolio?'<a class="plain" href="../live.html?project=economy&amp;from=zeronom">Analyze gold ↗</a>':'<a class="plain" href="https://github.com/ARYANSINGHR4T2/ai-driven-game-economy-optimizer-bot" target="_blank" rel="noopener noreferrer">Get the monitor ↗</a>'}</div></div>`)
 }
 function options(){
   modal('Game settings',`<h3>Moonfall Arena</h3><p>${s?'Your team and current turn save automatically in this browser.':'Your journey saves in this browser after you choose a companion.'} Play locally without a wallet. Clearing site data also clears your team.</p>
@@ -280,12 +294,25 @@ function handle(action){
   }
   if(!s)return
   switch(kind){
+    case 'wallet':walletPanel();return
+    case 'tonic':
+      if(ZB.buyTonic(s)){save();render();walletPanel();fx('tap')}
+      return
+    case 'download':{
+      if(!ZB.wallet(s).rows.length)return
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([ZB.exportCSV(s)],{type:'text/csv;charset=utf-8'}))
+      a.download='zeronom-ledger.csv'
+      a.click()
+      setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+      return
+    }
     case 'team':team();return
     case 'unit':unit(i);return
     case 'log':modal('Battle log',`<ol class="record">${s.log.map(t=>'<li>'+esc(t)+'</li>').join('')}</ol>`);return
     case 'flee':modal('Leave this encounter?',`<p>You keep your team and earned XP. This encounter grants no reward and won’t count as a loss.</p><div class="next">${button('close','Stay','plain')}${button('leave','Retreat','gold')}</div>`);return
     case 'leave':play('flee');return
-    case 'reset':modal('Start a new game?',`<p>This clears your team, seals and saved progress in this browser.</p><div class="next">${button('close','Cancel','plain')}${button('confirm','Clear save','gold')}</div>`);return
+    case 'reset':modal('Start a new game?',`<p>This clears your team, seals, gold ledger and saved progress in this browser.</p><div class="next">${button('close','Cancel','plain')}${button('confirm','Clear save','gold')}</div>`);return
     case 'confirm':s=null;selected=0;break
     case 'switch':
       if(s.phase==='fight'){play('switch',i);return}

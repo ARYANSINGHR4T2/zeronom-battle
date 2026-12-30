@@ -20,6 +20,14 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 Open [localhost on port 8080](http://127.0.0.1:8080/). The team, battle log and current turn save in that browser on that origin. Clearing site data or confirming **New game** clears the save.
 
+## Gold and the economy monitor
+
+Select the gold balance beside the battle log. A victory earns 45 gold, a capture earns 30 and a guardian victory earns 120. Between fights, spend 30 on a focus tonic to start the next encounter with one focus. Losses and retreats have no payout. Older saves keep their team and begin recording new rewards from zero.
+
+**Export CSV** downloads the ledger with UTC timestamps and the anonymous ID `Arena-01`. Open the [Game Economy Monitor](https://github.com/ARYANSINGHR4T2/ai-driven-game-economy-optimizer-bot) and import it. In the portfolio edition, **Analyze gold** reads the save directly in the same browser. The ledger has rewards and purchases only. This single-player mode has no player market or bot labels. Starting a new game clears the ledger together with progress.
+
+Run `node --test tests/*.cjs` to check combat and accounting.
+
 ## Your first fight
 
 Pick Pyrelynx, use Strike on the first turn and Guard on the second. Solar fang will leave the wild Thornhart weak enough to capture. Check the odds before you commit. One more Strike improves your odds, but a knockout ends the encounter.
